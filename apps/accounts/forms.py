@@ -9,7 +9,7 @@ class LoginForm(AuthenticationForm):
         label='Email Address',
         widget=forms.EmailInput(attrs={
             'class': 'form-control',
-            'placeholder': 'KelaniyaUniversity.edu',
+            'placeholder': 'university of kelaniya',
         })
     )
     password = forms.CharField(
@@ -29,28 +29,32 @@ class LoginForm(AuthenticationForm):
 # Register Form — no role field
 class RegisterForm(forms.ModelForm):
     password = forms.CharField(
-        label='Password',
-        widget=forms.PasswordInput(attrs={
-            'class': 'form-control',
-            'placeholder': '........',
-        })
+        widget=forms.PasswordInput(attrs={'class': 'form-control', 'placeholder': '........'})
     )
     password2 = forms.CharField(
         label='Confirm Password',
-        widget=forms.PasswordInput(attrs={
-            'class': 'form-control',
-            'placeholder': '........',
-        })
+        widget=forms.PasswordInput(attrs={'class': 'form-control', 'placeholder': '........'})
     )
 
     class Meta:
         model  = User
-        fields = ['name', 'email', 'phone']   # no user_type!
+        fields = ['name', 'email', 'phone']
         widgets = {
             'name':  forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Full Name'}),
-            'email': forms.EmailInput(attrs={'class': 'form-control', 'placeholder': 'you@university.edu'}),
+            'email': forms.EmailInput(attrs={'class': 'form-control', 'placeholder': 'you@kln.ac.lk'}),
             'phone': forms.TextInput(attrs={'class': 'form-control', 'placeholder': '+94 71 000 0000'}),
         }
+
+    def clean_email(self):
+        email = self.cleaned_data.get('email', '').lower()
+
+        # Only allow University of Kelaniya emails
+        #if not email.endswith('@kln.ac.lk') and not email.endswith('@stu.kln.ac.lk'):
+        if not email.endswith('kln.ac.lk'):
+            raise forms.ValidationError(
+                "Only University of Kelaniya email addresses are allowed (@kln.ac.lk)."
+            )
+        return email
 
     def clean(self):
         cleaned_data = super().clean()
@@ -73,13 +77,12 @@ class RegisterForm(forms.ModelForm):
             user.save()
         return user
 
-
 # Forgot Password Form
 class ForgotPasswordForm(forms.Form):
-    email = forms.EmailField(
-        label='Email Address',
-        widget=forms.EmailInput(attrs={
+    email_or_username = forms.CharField(
+        label='Email or Username',
+        widget=forms.TextInput(attrs={
             'class': 'form-control',
-            'placeholder': 'Enter your registered email',
+            'placeholder': 'Enter your email or username',
         })
     )

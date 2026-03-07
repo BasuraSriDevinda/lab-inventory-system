@@ -1,0 +1,7 @@
+Django==5.2.1
+asgiref==3.8.1
+sqlparse==0.5.0
+tzdata==2024.1
+mailtrap==2.0.0
+python-dotenv==1.0.1
+requests==2.31.0

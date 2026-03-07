@@ -10,9 +10,10 @@
     .card { border: none; border-radius: 16px; box-shadow: 0 8px 30px rgba(0,0,0,0.1); }
     .brand { color: #0d6efd; font-weight: 800; font-size: 1.8rem; }
     .btn-primary { background: #0d6efd; border: none; padding: 12px; font-weight: 600; }
-    .role-fields { display: none; }
-    .role-fields.active { display: block; }
-    .section-title { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; color: #6c757d; letter-spacing: 1px; margin: 20px 0 12px; border-top: 1px solid #e9ecef; padding-top: 16px; }
+    .email-badge { display: none; font-size: 0.8rem; padding: 6px 12px; border-radius: 8px; margin-top: 6px; }
+    .badge-student  { background: #d1fae5; color: #065f46; }
+    .badge-pending  { background: #fef3c7; color: #92400e; }
+    .badge-invalid  { background: #fee2e2; color: #991b1b; }
   </style>
 </head>
 <body>
@@ -20,60 +21,85 @@
   <div class="row justify-content-center">
     <div class="col-md-6">
       <div class="card p-5">
+
         <div class="text-center mb-4">
           <div class="brand">⚗️ ChemLab</div>
           <p class="text-muted mt-1">Create your account</p>
         </div>
 
+        <!-- Messages -->
         {% if messages %}
           {% for message in messages %}
-            <div class="alert alert-danger">{{ message }}</div>
+            <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+              {{ message }}
+              <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
           {% endfor %}
         {% endif %}
 
-        <form method="post">
+        <form method="post" novalidate>
           {% csrf_token %}
 
-          <!-- Base fields -->
+          <!-- Full Name -->
           <div class="mb-3">
             <label class="form-label fw-semibold">Full Name</label>
             {{ form.name }}
+            {% if form.name.errors %}
+              <div class="text-danger small mt-1">{{ form.name.errors }}</div>
+            {% endif %}
           </div>
+
+          <!-- Email -->
           <div class="mb-3">
             <label class="form-label fw-semibold">Email Address</label>
             {{ form.email }}
+            <div class="form-text text-muted">Use your University of Kelaniya email (@kln.ac.lk)</div>
+
+            <!-- Live email feedback badge -->
+            <div id="badge-student" class="email-badge badge-student">
+              ✅ Student email detected — you will be registered as <strong>Undergraduate Student</strong>
+            </div>
+            <div id="badge-pending" class="email-badge badge-pending">
+              ⏳ Staff email detected — your account will need <strong>admin approval</strong> before login
+            </div>
+            <div id="badge-invalid" class="email-badge badge-invalid">
+              ❌ Only <strong>@kln.ac.lk</strong> email addresses are allowed
+            </div>
+
+            {% if form.email.errors %}
+              <div class="text-danger small mt-1">{{ form.email.errors }}</div>
+            {% endif %}
           </div>
+
+          <!-- Phone -->
           <div class="mb-3">
-            <label class="form-label fw-semibold">Phone</label>
+            <label class="form-label fw-semibold">Phone <span class="text-muted fw-normal">(optional)</span></label>
             {{ form.phone }}
+            {% if form.phone.errors %}
+              <div class="text-danger small mt-1">{{ form.phone.errors }}</div>
+            {% endif %}
           </div>
-          <!--<div class="mb-3">
-            <label class="form-label fw-semibold">Role</label>
-            {{ form.user_type }}
-          </div>-->
+
+          <!-- Password -->
           <div class="mb-3">
             <label class="form-label fw-semibold">Password</label>
             {{ form.password }}
+            {% if form.password.errors %}
+              <div class="text-danger small mt-1">{{ form.password.errors }}</div>
+            {% endif %}
           </div>
+
+          <!-- Confirm Password -->
           <div class="mb-4">
             <label class="form-label fw-semibold">Confirm Password</label>
             {{ form.password2 }}
+            {% if form.password2.errors %}
+              <div class="text-danger small mt-1">{{ form.password2.errors }}</div>
+            {% endif %}
+            {% if form.non_field_errors %}
+              <div class="text-danger small mt-1">{{ form.non_field_errors }}</div>
+            {% endif %}
           </div>
-
-          <!-- Role-specific fields -->
-          {% if role_form %}
-            <div class="section-title">Role Details</div>
-            {% for field in role_form %}
-              <div class="mb-3">
-                <label class="form-label fw-semibold">{{ field.label }}</label>
-                {{ field }}
-                {% if field.errors %}<div class="text-danger small">{{ field.errors }}</div>{% endif %}
-              </div>
-            {% endfor %}
-          {% endif %}
-
-          <!-- Dynamic role hint -->
-          <div id="role-hint" class="alert alert-info small" style="display:none;"></div>
 
           <button type="submit" class="btn btn-primary w-100">Create Account</button>
         </form>
@@ -81,28 +107,45 @@
         <p class="text-center mt-3 text-muted small">
           Already have an account? <a href="{% url 'login' %}">Sign in</a>
         </p>
+
       </div>
     </div>
   </div>
 </div>
 
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 <script>
-  // Show role hint when user selects a role
-  const roleMessages = {
-    'undergraduate_student': 'You will need your Student ID, Program, and Batch.',
-    'research_assistant':    'You will need your GRA ID Number and Research Area.',
-    'lecturer':              'You will need your Staff ID and Department.',
-    'lab_incharge':          'No extra details needed for Lab In-Charge.',
-    'technical_officer':     'You will need your Employee ID.',
-  };
-  document.getElementById('id_user_type').addEventListener('change', function () {
-    const hint = document.getElementById('role-hint');
-    const msg = roleMessages[this.value];
-    if (msg) {
-      hint.textContent = msg;
-      hint.style.display = 'block';
+  const emailInput   = document.getElementById('id_email');
+  const badgeStudent = document.getElementById('badge-student');
+  const badgePending = document.getElementById('badge-pending');
+  const badgeInvalid = document.getElementById('badge-invalid');
+
+  function hideAllBadges() {
+    badgeStudent.style.display = 'none';
+    badgePending.style.display = 'none';
+    badgeInvalid.style.display = 'none';
+  }
+
+  emailInput.addEventListener('input', function () {
+    const email = this.value.toLowerCase().trim();
+    hideAllBadges();
+
+    if (email === '') return;
+
+    const isValid = email.endsWith('kln.ac.lk');
+
+    if (!isValid) {
+        if (email.includes('@')) {
+            badgeInvalid.style.display = 'block';
+        }
+        return;
+    }
+
+    // Valid kln.ac.lk email
+    if (email.includes('stu')) {
+      badgeStudent.style.display = 'block';
     } else {
-      hint.style.display = 'none';
+      badgePending.style.display = 'block';
     }
   });
 </script>

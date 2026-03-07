@@ -10,10 +10,12 @@
     .navbar { background: #fff; box-shadow: 0 2px 10px rgba(0,0,0,0.08); }
     .navbar-brand { font-weight: 800; color: #0d6efd !important; font-size: 1.4rem; }
     .welcome-card { background: linear-gradient(135deg, #0d6efd, #0099ff); color: #fff; border-radius: 16px; padding: 32px; }
-    .stat-card { border: none; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.07); transition: transform 0.2s; }
+    .stat-card { border: none; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.07); transition: transform 0.2s; cursor: pointer; }
     .stat-card:hover { transform: translateY(-3px); }
     .stat-icon { font-size: 2rem; margin-bottom: 8px; }
     .role-badge { background: rgba(255,255,255,0.2); padding: 4px 14px; border-radius: 100px; font-size: 0.85rem; display: inline-block; margin-top: 8px; }
+    .section-title { font-weight: 700; font-size: 1rem; color: #374151; margin: 28px 0 16px; }
+    .pending-badge { background: #fef3c7; color: #92400e; padding: 3px 10px; border-radius: 100px; font-size: 0.75rem; font-weight: 600; }
   </style>
 </head>
 <body>
@@ -28,16 +30,59 @@
   </div>
 </nav>
 
-<!-- Main content -->
 <div class="container mt-4">
 
   <!-- Welcome card -->
   <div class="welcome-card mb-4">
-    <h4 class="fw-bold mb-1">Welcome back, {{ user.name }}! 👋</h4>
+    <h4 class="fw-bold mb-1">Welcome, {{ user.name }}! 👋</h4>
     <div class="role-badge">{{ user.get_user_type_display }}</div>
   </div>
 
-  <!-- Quick stats -->
+  <!-- ── ADMIN ONLY SECTION ────────────────────────────────── -->
+  {% if user.user_type == 'admin' %}
+  <div class="section-title">⚙️ Admin Panel</div>
+  <div class="row g-3 mb-4">
+
+    <!-- Pending approvals card -->
+    <div class="col-md-4">
+      <div class="card stat-card p-4">
+        <div class="stat-icon">👥</div>
+        <h5 class="fw-bold">Pending Approvals
+          {% if pending_count %}
+            <span class="pending-badge ms-1">{{ pending_count }}</span>
+          {% endif %}
+        </h5>
+        <p class="text-muted small mb-3">Users waiting for role assignment</p>
+        <a href="{% url 'pending_users' %}" class="btn btn-warning btn-sm">Review Users</a>
+      </div>
+    </div>
+
+    <!-- All users card -->
+    <div class="col-md-4">
+      <div class="card stat-card p-4">
+        <div class="stat-icon">📋</div>
+        <h5 class="fw-bold">All Users</h5>
+        <p class="text-muted small mb-3">View and manage all accounts</p>
+        <a href="/admin/accounts/user/" class="btn btn-primary btn-sm">Manage Users</a>
+      </div>
+    </div>
+
+    <!-- Django admin card -->
+    <div class="col-md-4">
+      <div class="card stat-card p-4">
+        <div class="stat-icon">🔧</div>
+        <h5 class="fw-bold">Admin</h5>
+        <p class="text-muted small mb-3">Full system administration</p>
+        <a href="/admin/" class="btn btn-dark btn-sm">Open Admin</a>
+      </div>
+    </div>
+
+  </div>
+  {% endif %}
+  <!-- ── END ADMIN SECTION ─────────────────────────────────── -->
+
+  <!-- General cards for all users -->
+  <div class="section-title">📌 Quick Access</div>
   <div class="row g-3">
     <div class="col-md-3">
       <div class="card stat-card p-4 text-center">
